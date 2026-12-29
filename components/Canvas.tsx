@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useFlowStore, type FlowNodeData } from '@/lib/store'
 import { FlowNode } from './NodeTypes/FlowNode'
 import { FlowEdge } from './EdgeTypes/FlowEdge'
+import { EdgeLabelPositions } from './EdgeTypes/EdgeLabelPositions'
 
 const nodeTypes = { flowNode: FlowNode }
 const edgeTypes = { flowEdge: FlowEdge }
@@ -261,25 +262,27 @@ function CanvasInner({ onOpenPalette }: CanvasInnerProps) {
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
     >
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onNodeDragStop={handleNodeDragStop}
-        fitView
-        deleteKeyCode={['Backspace', 'Delete']}
-        panOnDrag={drawingShape ? false : [1, 2]}
-        selectionOnDrag={!drawingShape}
-        multiSelectionKeyCode={['Shift', 'Control']}
-        nodesDraggable={!drawingShape}
-        style={{ background: 'var(--neu-bg)' }}
-      >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="#d1d9e6" />
-      </ReactFlow>
+      <EdgeLabelPositions>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onNodeDragStop={handleNodeDragStop}
+          fitView
+          deleteKeyCode={['Backspace', 'Delete']}
+          panOnDrag={drawingShape ? false : [1, 2]}
+          selectionOnDrag={!drawingShape}
+          multiSelectionKeyCode={['Shift', 'Control']}
+          nodesDraggable={!drawingShape}
+          style={{ background: 'var(--neu-bg)' }}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="#d1d9e6" />
+        </ReactFlow>
+      </EdgeLabelPositions>
 
       {relativePreview && relativePreview.width > 4 && relativePreview.height > 4 && (
         <div
