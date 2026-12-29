@@ -177,8 +177,8 @@ export function InspectorPanel({ syntax, onCollapse }: InspectorPanelProps) {
 
       {/* Scrollable content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px 20px' }}>
-        {/* First, so that the layer buttons stay in place when the selection changes the settings below */}
-        <AccordionSection title="Layers" open={layersOpen} onToggle={() => setLayersOpen((v) => !v)}>
+        {/* First, so that the view buttons stay in place when the selection changes the settings below */}
+        <AccordionSection title="Views" open={layersOpen} onToggle={() => setLayersOpen((v) => !v)}>
           <LayerStackSection />
         </AccordionSection>
         <div style={{ height: 8 }} />

@@ -19,11 +19,12 @@ function IconEye({ off }: { off: boolean }) {
 
 export function LayerStackSection() {
   const nodes = useFlowStore((s) => s.nodes)
-  const { hiddenLayers, toggleLayerVisibility, setNodesLayer } = useFlowStore(
+  const { hiddenLayers, toggleLayerVisibility, setNodesLayer, deleteLayer } = useFlowStore(
     useShallow((s) => ({
       hiddenLayers: s.hiddenLayers,
       toggleLayerVisibility: s.toggleLayerVisibility,
       setNodesLayer: s.setNodesLayer,
+      deleteLayer: s.deleteLayer,
     }))
   )
   const layerDrag = useFlowStore((s) => s.layerDrag)
@@ -63,8 +64,8 @@ export function LayerStackSection() {
           >
             <button
               onClick={() => toggleLayerVisibility(layer)}
-              title={hidden ? 'Show layer' : 'Hide layer'}
-              aria-label={`${hidden ? 'Show' : 'Hide'} layer ${layer}`}
+              title={hidden ? 'Show view' : 'Hide view'}
+              aria-label={`${hidden ? 'Show' : 'Hide'} view ${layer}`}
               style={{
                 background: NEU_BG,
                 border: 'none',
@@ -87,10 +88,18 @@ export function LayerStackSection() {
                 checked={all}
                 ref={(el) => { if (el) el.indeterminate = members > 0 && !all }}
                 onChange={() => setNodesLayer(selectedIds, layer, !all)}
-                aria-label={`Selection in layer ${layer}`}
-                title="Put the selected nodes in this layer"
+                aria-label={`Selection in view ${layer}`}
+                title="Put the selected nodes in this view"
               />
             )}
+            <button
+              onClick={() => deleteLayer(layer)}
+              title="Delete view (its nodes stay in the diagram)"
+              aria-label={`Delete view ${layer}`}
+              style={{ background: 'none', border: 'none', padding: '2px 6px', fontSize: 14, lineHeight: 1, color: '#9ca3af', cursor: 'pointer' }}
+            >
+              ×
+            </button>
           </div>
         )
       })}
@@ -100,8 +109,8 @@ export function LayerStackSection() {
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="New layer for the selection…"
-            aria-label="New layer name"
+            placeholder="New view for the selection…"
+            aria-label="New view name"
             style={{ flex: 1, minWidth: 0, background: NEU_BG, border: 'none', borderRadius: 8, boxShadow: 'var(--neu-shadow-inset)', padding: '6px 10px', fontSize: 11 }}
           />
           <button
@@ -113,11 +122,11 @@ export function LayerStackSection() {
           </button>
         </form>
       ) : (
-        <div style={{ fontSize: 11, color: '#9ca3af' }}>Select nodes to put them in a layer, or drag them onto one</div>
+        <div style={{ fontSize: 11, color: '#9ca3af' }}>Select nodes to put them in a view, or drag them onto one</div>
       )}
 
       {hiddenLayers.length > 0 && (
-        <div style={{ fontSize: 11, color: '#9ca3af' }}>Hidden layers are left out of Mermaid and SVG exports</div>
+        <div style={{ fontSize: 11, color: '#9ca3af' }}>Hidden views are left out of Mermaid and SVG exports</div>
       )}
 
       {layerDrag && (

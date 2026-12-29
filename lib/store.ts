@@ -11,7 +11,7 @@ import {
   type Node,
   type NodeChange,
 } from "@xyflow/react";
-import { visibleGraph } from "./layers.ts";
+import { visibleGraph, withoutLayer } from "./layers.ts";
 
 // ─── Node shape types ────────────────────────────────────────────────────────
 export type NodeShape =
@@ -132,6 +132,7 @@ interface FlowState {
   // Layers
   setNodesLayer: (nodeIds: string[], layer: string, member: boolean) => void;
   toggleLayerVisibility: (layer: string) => void;
+  deleteLayer: (layer: string) => void;
 
   // Edge operations
   updateEdgeLabel: (id: string, label: string) => void;
@@ -455,6 +456,8 @@ export const useFlowStore = create<FlowState>((set, get) => {
       const hiddenLayers = before.includes(layer) ? before.filter((l) => l !== layer) : [...before, layer];
       set({ hiddenLayers, ...deselectHidden(nodes, edges, hiddenLayers) });
     },
+
+    deleteLayer: withHistory((layer) => set(withoutLayer(get().nodes, get().hiddenLayers, layer))),
 
     setDirection: (direction) => set({ direction }),
     setTheme: (theme) => set({ theme }),

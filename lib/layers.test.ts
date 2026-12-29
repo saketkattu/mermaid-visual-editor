@@ -1,7 +1,7 @@
 import assert from 'node:assert'
 import test, { beforeEach } from 'node:test'
 import type { Edge, Node } from '@xyflow/react'
-import { layerCounts, visibleGraph } from './layers.ts'
+import { layerCounts, visibleGraph, withoutLayer } from './layers.ts'
 import { serialize } from './serializer.ts'
 import { useFlowStore, type FlowNodeData } from './store.ts'
 
@@ -95,4 +95,27 @@ test('loading restores hidden layers and importing clears them', () => {
   assert.deepStrictEqual(state().hiddenLayers, ['backup'])
   state().importDiagram(nodes, edges as never, { direction: 'TD', theme: 'default', look: 'classic', curveStyle: 'basis' })
   assert.deepStrictEqual(state().hiddenLayers, [])
+})
+
+test('deleting a layer keeps its nodes and shows them', () => {
+  useFlowStore.setState({ nodes, edges: edges as never, hiddenLayers: ['network'], past: [] })
+  state().deleteLayer('network')
+  assert.deepStrictEqual(ids(state().nodes), ids(nodes))
+  assert.deepStrictEqual([...layerCounts(state().nodes)], [['backup', 2]])
+  assert.deepStrictEqual(state().hiddenLayers, [])
+  state().undo()
+  assert.strictEqual(layerCounts(state().nodes).get('network'), 2)
+})
+
+test('deleting a layer shows its nodes even when another layer would hide them', () => {
+  const shownAfter = (graph: Node<FlowNodeData>[], hidden: string[]) => {
+    const after = withoutLayer(graph, hidden, 'gone')
+    return [ids(visibleGraph(after.nodes, [], after.hiddenLayers).nodes), after.hiddenLayers]
+  }
+  // In another hidden layer; layers that hide none of its nodes stay hidden
+  assert.deepStrictEqual(shownAfter([node('a', ['gone', 'x']), node('b', ['y'])], ['gone', 'x', 'y']), [['a'], ['y']])
+  assert.deepStrictEqual(shownAfter([node('a', ['gone', 'x'])], ['x']), [['a'], []])
+  // Hidden through its group, or a group through its content
+  assert.deepStrictEqual(shownAfter([group('g', ['x']), node('a', ['gone'], { parentId: 'g' })], ['x']), [['g', 'a'], []])
+  assert.deepStrictEqual(shownAfter([group('g', ['gone']), node('a', ['x'], { parentId: 'g' })], ['x']), [['g', 'a'], []])
 })

@@ -38,3 +38,30 @@ export function visibleGraph<E extends Edge>(
   const ids = new Set(visible.map((n) => n.id))
   return { nodes: visible, edges: edges.filter((e) => ids.has(e.source) && ids.has(e.target)) }
 }
+
+/**
+ * Graph without this layer. Its nodes stay and always end up visible: other hidden layers
+ * that would still hide one of them are shown too.
+ */
+export function withoutLayer(
+  nodes: Node<FlowNodeData>[],
+  hiddenLayers: string[],
+  layer: string,
+): { nodes: Node<FlowNodeData>[]; hiddenLayers: string[] } {
+  const members = nodes.filter((n) => n.data.layers?.includes(layer)).map((n) => n.id)
+  const kept = nodes.map((n) =>
+    members.includes(n.id) ? { ...n, data: { ...n.data, layers: n.data.layers?.filter((l) => l !== layer) } } : n
+  )
+  const stillHidden = hiddenLayers.filter((l) => l !== layer)
+
+  const byId = new Map(kept.map((n) => [n.id, n]))
+  const withParents = (node?: Node<FlowNodeData>): Node<FlowNodeData>[] =>
+    node ? [node, ...withParents(byId.get(node.parentId ?? ''))] : []
+  const shown = new Set(visibleGraph(kept, [], stillHidden).nodes.map((n) => n.id))
+  const stuck = new Set(members.filter((id) => !shown.has(id)))
+  // A node can also be hidden through its group, and a group through its content
+  const toShow = new Set(
+    kept.map(withParents).filter((chain) => chain.some((n) => stuck.has(n.id))).flat().flatMap((n) => n.data.layers ?? [])
+  )
+  return { nodes: kept, hiddenLayers: stillHidden.filter((l) => !toShow.has(l)) }
+}
