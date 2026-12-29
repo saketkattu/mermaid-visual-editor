@@ -98,13 +98,15 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
       e.preventDefault()
       setActiveIdx((i) => Math.max(i - 1, 0))
     } else if (e.key === 'Enter' && filtered[safeActiveIdx]) {
+      e.preventDefault()
       filtered[safeActiveIdx].action()
     }
   }
 
+  if (importOpen) return <ImportModal onClose={onClose} />
+
   return (
     <>
-      {importOpen && <ImportModal onClose={() => { setImportOpen(false); onClose() }} />}
       {/* Backdrop */}
       <div
         onClick={onClose}
