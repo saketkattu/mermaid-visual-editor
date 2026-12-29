@@ -59,6 +59,9 @@ function CanvasInner({ onOpenPalette }: CanvasInnerProps) {
 
       const ctrl = e.ctrlKey || e.metaKey
 
+      // Leave native shortcuts (paste, copy, undo…) to text fields
+      if (isTyping) return
+
       // Ctrl+Z → undo
       if (ctrl && !e.shiftKey && e.key === 'z') {
         e.preventDefault()
