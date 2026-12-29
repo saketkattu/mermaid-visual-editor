@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clicking inside the import dialog opened from the settings menu no longer closes it before importing
 - The command palette no longer covers the import dialog it opens
 - Escape closes the import dialog and the command palette
+- The import icon points down, into the diagram, instead of looking like an export
 
 ## [0.1.0] - 2026-03-08
 

@@ -75,7 +75,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
     { id: 'redo', label: 'Redo', description: 'Ctrl+Shift+Z', icon: '↪', action: () => { redo(); onClose() } },
     { id: 'layout', label: 'Auto Layout', description: 'Re-arrange nodes', icon: '⬡', action: handleAutoLayout },
     { id: 'copy', label: 'Copy Mermaid Syntax', description: 'Copy to clipboard', icon: '📋', action: handleCopySyntax },
-    { id: 'import', label: 'Import Mermaid Syntax', description: 'Parse .mmd onto canvas', icon: '⬆', action: () => { setImportOpen(true) } },
+    { id: 'import', label: 'Import Mermaid Syntax', description: 'Parse .mmd onto canvas', icon: '⬇', action: () => { setImportOpen(true) } },
   ]
 
   const allCommands = [...actionCommands, ...shapeCommands]
