@@ -2,7 +2,10 @@
 
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from '@xyflow/react'
 import { useCallback, useState } from 'react'
+import { pointAt } from '@/lib/edgeLabels'
 import { useFlowStore, type FlowEdgeData } from '@/lib/store'
+import { useAutoLabelPosition } from './EdgeLabelPositions'
+import { useLabelDrag } from './useLabelDrag'
 
 export function FlowEdge({
   id,
@@ -17,7 +20,7 @@ export function FlowEdge({
   markerStart,
   data,
 }: EdgeProps) {
-  const [edgePath, labelX, labelY] = getBezierPath({
+  const [edgePath] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
@@ -26,6 +29,7 @@ export function FlowEdge({
     targetPosition,
   })
 
+  const autoT = useAutoLabelPosition(id)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState((label as string) ?? '')
   const updateEdgeLabel = useFlowStore((s) => s.updateEdgeLabel)
@@ -48,6 +52,9 @@ export function FlowEdge({
   const edgeStyle = edgeData?.edgeStyle ?? 'solid'
   const strokeColor = edgeData?.strokeColor ?? '#9ca3af'
   const displayLabel = label as string | undefined
+
+  const drag = useLabelDrag(id, edgePath)
+  const { x: labelX, y: labelY } = pointAt(edgePath, drag.t ?? edgeData?.labelPosition ?? autoT)
 
   // Edge visual style
   let strokeDasharray: string | undefined
@@ -76,7 +83,8 @@ export function FlowEdge({
             transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             pointerEvents: 'all',
           }}
-          className="nodrag nopan"
+          className="nodrag nopan touch-none"
+          {...drag.handlers}
           onDoubleClick={(e) => {
             e.stopPropagation()
             setDraft((label as string) ?? '')
@@ -94,7 +102,7 @@ export function FlowEdge({
               className="text-xs px-2 py-0.5 rounded border border-blue-400 bg-white shadow-sm outline-none w-28 text-center"
             />
           ) : displayLabel ? (
-            <span className="text-xs px-2 py-0.5 rounded bg-white border border-gray-200 shadow-sm text-gray-700 cursor-pointer hover:border-blue-300">
+            <span className="text-xs px-2 py-0.5 rounded bg-white border border-gray-200 shadow-sm text-gray-700 whitespace-nowrap select-none cursor-grab active:cursor-grabbing hover:border-blue-300">
               {displayLabel}
             </span>
           ) : (

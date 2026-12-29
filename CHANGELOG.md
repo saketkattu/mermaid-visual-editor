@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Drag an edge label along its line to reposition it (saved in the JSON file; Mermaid syntax has no label position)
+- Edge labels slide along their line to avoid covering nodes and other labels
+
 ## [0.1.0] - 2026-03-08
 
 ### Added

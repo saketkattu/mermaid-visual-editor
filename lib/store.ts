@@ -65,6 +65,8 @@ export interface FlowEdgeData extends Record<string, unknown> {
   edgeStyle?: EdgeStyle;
   arrowType?: ArrowType;
   strokeColor?: string;
+  /** Label position set by hand, as a fraction of the edge; automatic when unset */
+  labelPosition?: number;
 }
 
 // ─── History snapshot ─────────────────────────────────────────────────────────
