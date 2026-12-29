@@ -26,6 +26,7 @@ export function LayerStackSection() {
       setNodesLayer: s.setNodesLayer,
     }))
   )
+  const layerDrag = useFlowStore((s) => s.layerDrag)
   const [name, setName] = useState('')
 
   const layers = [...layerCounts(nodes)]
@@ -46,7 +47,20 @@ export function LayerStackSection() {
         const members = selected.filter((n) => n.data.layers?.includes(layer)).length
         const all = selected.length > 0 && members === selected.length
         return (
-          <div key={layer} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div
+            key={layer}
+            data-layer={layer}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              // Fill the gap between rows, so that a drop cannot fall between two layers
+              padding: '3px 4px',
+              margin: '-3px -4px',
+              borderRadius: 10,
+              boxShadow: layerDrag?.layer === layer ? '0 0 0 2px #4F46E5' : undefined,
+            }}
+          >
             <button
               onClick={() => toggleLayerVisibility(layer)}
               title={hidden ? 'Show layer' : 'Hide layer'}
@@ -99,11 +113,34 @@ export function LayerStackSection() {
           </button>
         </form>
       ) : (
-        <div style={{ fontSize: 11, color: '#9ca3af' }}>Select nodes to put them in a layer</div>
+        <div style={{ fontSize: 11, color: '#9ca3af' }}>Select nodes to put them in a layer, or drag them onto one</div>
       )}
 
       {hiddenLayers.length > 0 && (
         <div style={{ fontSize: 11, color: '#9ca3af' }}>Hidden layers are left out of Mermaid and SVG exports</div>
+      )}
+
+      {layerDrag && (
+        <div
+          style={{
+            position: 'fixed',
+            left: layerDrag.x + 12,
+            top: layerDrag.y + 12,
+            zIndex: 50,
+            pointerEvents: 'none',
+            maxWidth: 160,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            background: '#4F46E5',
+            color: '#fff',
+            borderRadius: 8,
+            padding: '4px 8px',
+            fontSize: 11,
+          }}
+        >
+          {layerDrag.label}
+        </div>
       )}
     </div>
   )

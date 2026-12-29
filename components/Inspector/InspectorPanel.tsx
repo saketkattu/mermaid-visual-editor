@@ -93,6 +93,7 @@ export function InspectorPanel({ syntax, onCollapse }: InspectorPanelProps) {
 
   return (
     <div
+      data-inspector
       style={{
         width: 320,
         height: '100vh',

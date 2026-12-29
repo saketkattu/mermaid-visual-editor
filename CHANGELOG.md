@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Layers: put nodes in one or more layers and show or hide them from the inspector; Mermaid and SVG exports only contain what is visible, the JSON file keeps everything
+- Drag nodes from the canvas onto a layer of the inspector to add them to it, without moving them in the diagram
 
 ## [0.1.0] - 2026-03-08
 
