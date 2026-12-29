@@ -58,3 +58,12 @@ test('useFlowStore withHistory - no change', () => {
   assert.strictEqual(newState.past.length, 0)
   assert.strictEqual(newState.nodes.length, 0)
 })
+
+test('setDrawingShape - no change keeps the same state', () => {
+  useFlowStore.getState().setDrawingShape(null)
+  const before = useFlowStore.getState()
+
+  before.setDrawingShape(null)
+
+  assert.strictEqual(useFlowStore.getState(), before)
+})

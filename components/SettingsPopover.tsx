@@ -82,7 +82,7 @@ export function SettingsPopover({ onClose }: SettingsPopoverProps) {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !importOpen) onClose() }
     const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+      if (!importOpen && ref.current && !ref.current.contains(e.target as Node)) onClose()
     }
     window.addEventListener('keydown', handleKey)
     document.addEventListener('mousedown', handleClick)

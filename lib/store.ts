@@ -202,7 +202,8 @@ export const useFlowStore = create<FlowState>((set, get) => {
     future: [],
     clipboard: null,
     drawingShape: null,
-    setDrawingShape: (shape) => set({ drawingShape: shape }),
+    // Same shape → same state: a needless re-render would drop the dialogs' Escape listeners mid-event
+    setDrawingShape: (shape) => set((s) => (s.drawingShape === shape ? s : { drawingShape: shape })),
 
     pushHistory: () => {
       const { nodes, edges, past } = get();
