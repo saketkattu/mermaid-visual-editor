@@ -57,8 +57,8 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
   }
 
   const handleCopySyntax = async () => {
-    const { nodes, edges, direction, theme, look, curveStyle } = useFlowStore.getState()
-    await navigator.clipboard.writeText(serialize(nodes, edges, { direction, theme, look, curveStyle }))
+    const { nodes, edges, direction, theme, look, curveStyle, hiddenLayers } = useFlowStore.getState()
+    await navigator.clipboard.writeText(serialize(nodes, edges, { direction, theme, look, curveStyle, hiddenLayers }))
     onClose()
   }
 

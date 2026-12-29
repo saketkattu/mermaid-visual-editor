@@ -11,6 +11,7 @@ import {
   type Node,
   type NodeChange,
 } from "@xyflow/react";
+import { visibleGraph } from "./layers.ts";
 
 // ─── Node shape types ────────────────────────────────────────────────────────
 export type NodeShape =
@@ -59,6 +60,7 @@ export interface FlowNodeData extends Record<string, unknown> {
   strokeColor?: string;
   textColor?: string;
   isSubgraph?: boolean;
+  layers?: string[];
 }
 
 export interface FlowEdgeData extends Record<string, unknown> {
@@ -84,6 +86,7 @@ interface FlowState {
   theme: Theme;
   look: Look;
   curveStyle: CurveStyle;
+  hiddenLayers: string[];
   past: Snapshot[];
   future: Snapshot[];
 
@@ -112,6 +115,7 @@ interface FlowState {
   loadDiagram: (
     nodes: Node<FlowNodeData>[],
     edges: Edge<FlowEdgeData>[],
+    hiddenLayers?: string[],
   ) => void;
   importDiagram: (
     nodes: Node<FlowNodeData>[],
@@ -122,6 +126,10 @@ interface FlowState {
   // Subgraph operations
   addSubgraph: (title?: string) => void;
   assignToSubgraph: (nodeIds: string[], subgraphId: string | null) => void;
+
+  // Layers
+  setNodesLayer: (nodeIds: string[], layer: string, member: boolean) => void;
+  toggleLayerVisibility: (layer: string) => void;
 
   // Edge operations
   updateEdgeLabel: (id: string, label: string) => void;
@@ -164,6 +172,15 @@ function computeMarkers(arrowType: ArrowType): {
   return { markerEnd: { type: MarkerType.ArrowClosed } };
 }
 
+// ─── Helper: keep hidden elements out of the selection ───────────────────────
+function deselectHidden(nodes: Node<FlowNodeData>[], edges: Edge<FlowEdgeData>[], hiddenLayers: string[]) {
+  const visible = visibleGraph(nodes, edges, hiddenLayers);
+  const shown = new Set([...visible.nodes, ...visible.edges].map((item) => item.id));
+  const deselect = <T extends { id: string; selected?: boolean }>(item: T): T =>
+    item.selected && !shown.has(item.id) ? { ...item, selected: false } : item;
+  return { nodes: nodes.map(deselect), edges: edges.map(deselect) };
+}
+
 // ─── Store ────────────────────────────────────────────────────────────────────
 export const useFlowStore = create<FlowState>((set, get) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -198,6 +215,7 @@ export const useFlowStore = create<FlowState>((set, get) => {
     theme: "default",
     look: "classic",
     curveStyle: "basis",
+    hiddenLayers: [],
     past: [],
     future: [],
     clipboard: null,
@@ -242,10 +260,15 @@ export const useFlowStore = create<FlowState>((set, get) => {
       });
     },
 
-    onNodesChange: (changes) =>
-      set({
-        nodes: applyNodeChanges(changes, get().nodes) as Node<FlowNodeData>[],
-      }),
+    onNodesChange: (changes) => {
+      const nodes = applyNodeChanges(changes, get().nodes) as Node<FlowNodeData>[];
+      const removed = new Set(changes.flatMap((c) => (c.type === "remove" ? [c.id] : [])));
+      if (removed.size === 0) return set({ nodes });
+      // React Flow does not know hidden elements: remove those attached to a deleted node
+      const kept = nodes.filter((n) => !n.parentId || !removed.has(n.parentId));
+      const ids = new Set(kept.map((n) => n.id));
+      set({ nodes: kept, edges: get().edges.filter((e) => ids.has(e.source) && ids.has(e.target)) });
+    },
 
     onEdgesChange: (changes) =>
       set({
@@ -344,13 +367,13 @@ export const useFlowStore = create<FlowState>((set, get) => {
       set({ nodes });
     }),
 
-    loadDiagram: withHistory((nodes, edges) => {
+    loadDiagram: withHistory((nodes, edges, hiddenLayers = []) => {
       const stampedNodes = nodes.map((n) => ({ ...n, type: "flowNode" }));
       const stampedEdges = edges.map((e) => ({
         ...e,
         type: "flowEdge",
       })) as Edge<FlowEdgeData>[];
-      set({ nodes: stampedNodes, edges: stampedEdges });
+      set({ nodes: stampedNodes, edges: stampedEdges, hiddenLayers });
     }),
 
     importDiagram: withHistory((nodes, edges, settings) => {
@@ -372,6 +395,7 @@ export const useFlowStore = create<FlowState>((set, get) => {
         theme: settings.theme,
         look: settings.look,
         curveStyle: settings.curveStyle,
+        hiddenLayers: [],
       });
     }),
 
@@ -411,6 +435,23 @@ export const useFlowStore = create<FlowState>((set, get) => {
         }),
       });
     }),
+
+    setNodesLayer: withHistory((nodeIds, layer, member) => {
+      // Show the layer when adding to it, otherwise the nodes would vanish
+      const hiddenLayers = member ? get().hiddenLayers.filter((l) => l !== layer) : get().hiddenLayers;
+      const nodes = get().nodes.map((n) => {
+        if (!nodeIds.includes(n.id)) return n;
+        const others = (n.data.layers ?? []).filter((l) => l !== layer);
+        return { ...n, data: { ...n.data, layers: member ? [...others, layer] : others } };
+      });
+      set({ hiddenLayers, ...deselectHidden(nodes, get().edges, hiddenLayers) });
+    }),
+
+    toggleLayerVisibility: (layer) => {
+      const { nodes, edges, hiddenLayers: before } = get();
+      const hiddenLayers = before.includes(layer) ? before.filter((l) => l !== layer) : [...before, layer];
+      set({ hiddenLayers, ...deselectHidden(nodes, edges, hiddenLayers) });
+    },
 
     setDirection: (direction) => set({ direction }),
     setTheme: (theme) => set({ theme }),

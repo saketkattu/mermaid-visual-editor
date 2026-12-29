@@ -95,8 +95,8 @@ export function SettingsPopover({ onClose }: SettingsPopoverProps) {
   const handleLoad = async () => {
     try {
       setLoadError(null)
-      const { nodes: n, edges: e } = await loadDiagramJson()
-      loadDiagram(n, e)
+      const { nodes: n, edges: e, hiddenLayers } = await loadDiagramJson()
+      loadDiagram(n, e, hiddenLayers)
       onClose()
     } catch (err) {
       if (err instanceof Error && err.message !== 'No file selected') {
@@ -107,20 +107,20 @@ export function SettingsPopover({ onClose }: SettingsPopoverProps) {
   }
 
   const handleSave = () => {
-    const { nodes, edges } = useFlowStore.getState()
-    saveDiagramJson(nodes, edges)
+    const { nodes, edges, hiddenLayers } = useFlowStore.getState()
+    saveDiagramJson(nodes, edges, hiddenLayers)
   }
 
   const handleDownloadMmd = () => {
-    const { nodes, edges, direction: dir, theme: t, look: l, curveStyle: c } = useFlowStore.getState()
-    downloadMmd(nodes, edges, { direction: dir, theme: t, look: l, curveStyle: c })
+    const { nodes, edges, direction: dir, theme: t, look: l, curveStyle: c, hiddenLayers } = useFlowStore.getState()
+    downloadMmd(nodes, edges, { direction: dir, theme: t, look: l, curveStyle: c, hiddenLayers })
   }
 
   const handleExportSvg = async () => {
     try {
-      const { nodes, edges, direction: dir, theme: t, look: l, curveStyle: c } = useFlowStore.getState()
+      const { nodes, edges, direction: dir, theme: t, look: l, curveStyle: c, hiddenLayers } = useFlowStore.getState()
       const mermaid = (await import('mermaid')).default
-      const syntax = serialize(nodes, edges, { direction: dir, theme: t, look: l, curveStyle: c })
+      const syntax = serialize(nodes, edges, { direction: dir, theme: t, look: l, curveStyle: c, hiddenLayers })
       const { svg } = await mermaid.render(`svg-export-${Date.now()}`, syntax)
       const blob = new Blob([svg], { type: 'image/svg+xml' })
       const url = URL.createObjectURL(blob)

@@ -8,9 +8,10 @@ import {
   type Node,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
 import { useFlowStore, type FlowNodeData } from '@/lib/store'
+import { visibleGraph } from '@/lib/layers'
 import { FlowNode } from './NodeTypes/FlowNode'
 import { FlowEdge } from './EdgeTypes/FlowEdge'
 
@@ -23,7 +24,7 @@ interface CanvasInnerProps {
 
 function CanvasInner({ onOpenPalette }: CanvasInnerProps) {
   const {
-    nodes, edges,
+    nodes, edges, hiddenLayers,
     onNodesChange, onEdgesChange, onConnect,
     addNode, addNodeAtPosition,
     undo, redo, duplicateSelected, copySelected, pasteClipboard,
@@ -31,6 +32,7 @@ function CanvasInner({ onOpenPalette }: CanvasInnerProps) {
     drawingShape, setDrawingShape,
   } = useFlowStore()
   const { screenToFlowPosition } = useReactFlow()
+  const visible = useMemo(() => visibleGraph(nodes, edges, hiddenLayers), [nodes, edges, hiddenLayers])
 
   // ── Draw-mode state ─────────────────────────────────────────────────────────
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null)
@@ -173,7 +175,8 @@ function CanvasInner({ onOpenPalette }: CanvasInnerProps) {
   const handleNodeDragStop = useCallback(
     (_event: MouseEvent, draggedNode: Node<FlowNodeData>) => {
       pushHistory()
-      const allNodes = useFlowStore.getState().nodes
+      const { nodes, edges, hiddenLayers } = useFlowStore.getState()
+      const allNodes = visibleGraph(nodes, edges, hiddenLayers).nodes
 
       // Group dragged onto free nodes — auto-assign nodes now inside it
       if (draggedNode.data.isSubgraph) {
@@ -262,8 +265,8 @@ function CanvasInner({ onOpenPalette }: CanvasInnerProps) {
       onMouseUp={handleMouseUp}
     >
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+        nodes={visible.nodes}
+        edges={visible.edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}

@@ -1,77 +1,110 @@
 'use client'
 
-import { useReactFlow } from '@xyflow/react'
+import { useState, type FormEvent } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { layerCounts } from '@/lib/layers'
 import { useFlowStore } from '@/lib/store'
 
 const NEU_BG = 'var(--neu-bg)'
 
+function IconEye({ off }: { off: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <line x1="3" y1="3" x2="21" y2="21" />}
+    </svg>
+  )
+}
+
 export function LayerStackSection() {
-  const { fitView } = useReactFlow()
   const nodes = useFlowStore((s) => s.nodes)
-  const onNodesChange = useFlowStore((s) => s.onNodesChange)
+  const { hiddenLayers, toggleLayerVisibility, setNodesLayer } = useFlowStore(
+    useShallow((s) => ({
+      hiddenLayers: s.hiddenLayers,
+      toggleLayerVisibility: s.toggleLayerVisibility,
+      setNodesLayer: s.setNodesLayer,
+    }))
+  )
+  const [name, setName] = useState('')
 
-  const selectNode = (id: string) => {
-    onNodesChange(nodes.map((n) => ({ type: 'select' as const, id: n.id, selected: n.id === id })))
-    setTimeout(() => {
-      fitView({ nodes: [{ id }], duration: 400, padding: 0.3 })
-    }, 50)
-  }
+  const layers = [...layerCounts(nodes)]
+  const selected = nodes.filter((n) => n.selected)
+  const selectedIds = selected.map((n) => n.id)
 
-  if (nodes.length === 0) {
-    return (
-      <div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
-          Layers
-        </div>
-        <div style={{ fontSize: 12, color: '#9ca3af', textAlign: 'center', padding: '12px 0' }}>
-          No nodes yet
-        </div>
-      </div>
-    )
+  const handleAdd = (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim() || selected.length === 0) return
+    setNodesLayer(selectedIds, name.trim(), true)
+    setName('')
   }
 
   return (
-    <div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
-        Layers ({nodes.length})
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 200, overflowY: 'auto' }}>
-        {nodes.map((node) => {
-          const isSelected = node.selected
-          const isSubgraph = node.data.isSubgraph
-          return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151' }}>
+      {layers.map(([layer, count]) => {
+        const hidden = hiddenLayers.includes(layer)
+        const members = selected.filter((n) => n.data.layers?.includes(layer)).length
+        const all = selected.length > 0 && members === selected.length
+        return (
+          <div key={layer} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
-              key={node.id}
-              onClick={() => selectNode(node.id)}
-              title={`Select ${node.data.label}`}
+              onClick={() => toggleLayerVisibility(layer)}
+              title={hidden ? 'Show layer' : 'Hide layer'}
+              aria-label={`${hidden ? 'Show' : 'Hide'} layer ${layer}`}
               style={{
                 background: NEU_BG,
                 border: 'none',
-                borderRadius: 10,
-                boxShadow: isSelected ? 'var(--neu-shadow-inset)' : 'var(--neu-shadow-soft)',
-                padding: '8px 12px',
+                borderRadius: 8,
+                boxShadow: hidden ? 'var(--neu-shadow-inset)' : 'var(--neu-shadow-raised)',
+                padding: '5px 7px',
                 display: 'flex',
-                alignItems: 'center',
-                gap: 8,
+                color: hidden ? '#9ca3af' : '#4F46E5',
                 cursor: 'pointer',
-                textAlign: 'left',
-                transition: 'box-shadow 0.15s',
-                width: '100%',
               }}
             >
-              <span style={{ fontSize: 12, opacity: 0.5 }}>
-                {isSubgraph ? '⬡' : '□'}
-              </span>
-              <span style={{ fontSize: 12, color: isSelected ? '#4F46E5' : '#374151', fontWeight: isSelected ? 600 : 400, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {node.data.label || node.id}
-              </span>
-              <span style={{ fontSize: 10, color: '#9ca3af', flexShrink: 0 }}>
-                {node.data.shape ?? 'rect'}
-              </span>
+              <IconEye off={hidden} />
             </button>
-          )
-        })}
-      </div>
+            <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: hidden ? 0.5 : 1 }} title={layer}>
+              {layer} <span style={{ color: '#9ca3af' }}>({count})</span>
+            </span>
+            {selected.length > 0 && (
+              <input
+                type="checkbox"
+                checked={all}
+                ref={(el) => { if (el) el.indeterminate = members > 0 && !all }}
+                onChange={() => setNodesLayer(selectedIds, layer, !all)}
+                aria-label={`Selection in layer ${layer}`}
+                title="Put the selected nodes in this layer"
+              />
+            )}
+          </div>
+        )
+      })}
+
+      {selected.length > 0 ? (
+        <form onSubmit={handleAdd} style={{ display: 'flex', gap: 6 }}>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="New layer for the selection…"
+            aria-label="New layer name"
+            style={{ flex: 1, minWidth: 0, background: NEU_BG, border: 'none', borderRadius: 8, boxShadow: 'var(--neu-shadow-inset)', padding: '6px 10px', fontSize: 11 }}
+          />
+          <button
+            type="submit"
+            disabled={!name.trim()}
+            style={{ background: NEU_BG, border: 'none', borderRadius: 8, boxShadow: 'var(--neu-shadow-raised)', padding: '5px 10px', fontSize: 11, fontWeight: 500, color: '#6B7280', cursor: name.trim() ? 'pointer' : 'not-allowed', opacity: name.trim() ? 1 : 0.4 }}
+          >
+            Add
+          </button>
+        </form>
+      ) : (
+        <div style={{ fontSize: 11, color: '#9ca3af' }}>Select nodes to put them in a layer</div>
+      )}
+
+      {hiddenLayers.length > 0 && (
+        <div style={{ fontSize: 11, color: '#9ca3af' }}>Hidden layers are left out of Mermaid and SVG exports</div>
+      )}
     </div>
   )
 }
