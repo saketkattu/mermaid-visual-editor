@@ -23,15 +23,17 @@ export function downloadMmd(
 
 export function saveDiagramJson(
   nodes: Node<FlowNodeData>[],
-  edges: Edge<FlowEdgeData>[]
+  edges: Edge<FlowEdgeData>[],
+  hiddenLayers: string[]
 ) {
-  const payload = JSON.stringify({ nodes, edges }, null, 2)
+  const payload = JSON.stringify({ nodes, edges, hiddenLayers }, null, 2)
   download('diagram.json', payload, 'application/json')
 }
 
 export function loadDiagramJson(): Promise<{
   nodes: Node<FlowNodeData>[]
   edges: Edge<FlowEdgeData>[]
+  hiddenLayers?: string[]
 }> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input')

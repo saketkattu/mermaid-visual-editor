@@ -14,8 +14,8 @@ function EditorContent() {
   const [inspectorOpen, setInspectorOpen] = useState(true)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
-  const { nodes, edges, direction, theme, look, curveStyle } = useFlowStore()
-  const syntax = serialize(nodes, edges, { direction, theme, look, curveStyle })
+  const { nodes, edges, direction, theme, look, curveStyle, hiddenLayers } = useFlowStore()
+  const syntax = serialize(nodes, edges, { direction, theme, look, curveStyle, hiddenLayers })
 
   return (
     <div

@@ -10,6 +10,7 @@ import type {
   NodeShape,
   Theme,
 } from './store'
+import { visibleGraph } from './layers.ts'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -82,14 +83,17 @@ export interface SerializeOptions {
   theme?: Theme
   look?: Look
   curveStyle?: CurveStyle
+  /** Layers to leave out */
+  hiddenLayers?: string[]
 }
 
 export function serialize(
-  nodes: Node<FlowNodeData>[],
-  edges: Edge<FlowEdgeData>[],
+  allNodes: Node<FlowNodeData>[],
+  allEdges: Edge<FlowEdgeData>[],
   options: SerializeOptions = {}
 ): string {
-  const { direction = 'TD', theme = 'default', look = 'classic', curveStyle = 'basis' } = options
+  const { direction = 'TD', theme = 'default', look = 'classic', curveStyle = 'basis', hiddenLayers = [] } = options
+  const { nodes, edges } = visibleGraph(allNodes, allEdges, hiddenLayers)
 
   if (nodes.length === 0) {
     return `flowchart TD\n  %% Add nodes to get started`

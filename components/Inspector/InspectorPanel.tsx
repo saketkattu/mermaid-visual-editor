@@ -6,6 +6,7 @@ import { useFlowStore } from '@/lib/store'
 import { applyDagreLayout } from '@/lib/layout'
 import { ObjectSettingsSection } from './ObjectSettingsSection'
 import { DiagramSettingsSection } from './DiagramSettingsSection'
+import { LayerStackSection } from './LayerStackSection'
 import { MermaidLiveSection } from './MermaidLiveSection'
 
 interface InspectorPanelProps {
@@ -79,6 +80,7 @@ function AccordionSection({
 
 export function InspectorPanel({ syntax, onCollapse }: InspectorPanelProps) {
   const [objectOpen, setObjectOpen] = useState(true)
+  const [layersOpen, setLayersOpen] = useState(true)
   const [diagramOpen, setDiagramOpen] = useState(true)
   const { setNodes } = useFlowStore(useShallow((s) => ({ setNodes: s.setNodes })))
   const nodesLength = useFlowStore((s) => s.nodes.length)
@@ -91,6 +93,7 @@ export function InspectorPanel({ syntax, onCollapse }: InspectorPanelProps) {
 
   return (
     <div
+      data-inspector
       style={{
         width: 320,
         height: '100vh',
@@ -174,6 +177,11 @@ export function InspectorPanel({ syntax, onCollapse }: InspectorPanelProps) {
 
       {/* Scrollable content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px 20px' }}>
+        {/* First, so that the view buttons stay in place when the selection changes the settings below */}
+        <AccordionSection title="Views" open={layersOpen} onToggle={() => setLayersOpen((v) => !v)}>
+          <LayerStackSection />
+        </AccordionSection>
+        <div style={{ height: 8 }} />
         <AccordionSection title="Object Settings" open={objectOpen} onToggle={() => setObjectOpen((v) => !v)}>
           <ObjectSettingsSection />
         </AccordionSection>
